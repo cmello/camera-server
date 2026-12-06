@@ -1,6 +1,8 @@
 #include <opencv2/opencv.hpp>
 #include <iostream>
 #include <mutex>
+#include <ctime>
+#include <iomanip>
 #include "httplib.h"
 
 int main() {
@@ -43,11 +45,22 @@ int main() {
         res.set_header("Cache-Control", "no-cache, no-store, must-revalidate");
     };
 
-    svr.Get("/", serve_snapshot);
+    svr.Get("/fish", serve_snapshot);
     svr.Get("/snapshot.jpg", serve_snapshot);
 
+    svr.set_logger([](const httplib::Request& req, const httplib::Response& res) {
+        std::time_t now = std::time(nullptr);
+        std::tm tm{};
+        localtime_r(&now, &tm);
+        std::cout << std::put_time(&tm, "%Y-%m-%d %H:%M:%S")
+                  << " " << req.remote_addr
+                  << " " << req.method
+                  << " " << req.path
+                  << " " << res.status << std::endl;
+    });
+
     std::cout << "Camera server listening on http://0.0.0.0:8080\n";
-    std::cout << "Open http://<server-ip>:8080/ in a browser\n";
+    std::cout << "Open http://<server-ip>:8080/fish in a browser\n";
 
     if (!svr.listen("0.0.0.0", 8080)) {
         std::cerr << "Failed to start server (port in use?)\n";
