@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Fish</title>
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    color: #f2f2f2;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  img {
+    display: block;
+    width: min(100%, 640px);
+    height: auto;
+    background: #000;
+  }
+  #timestamp {
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+</style>
+</head>
+<body>
+<img id="frame" alt="Latest camera frame">
+<div id="timestamp">waiting for a frame</div>
+<script>
+const frame = document.getElementById("frame");
+const timestamp = document.getElementById("timestamp");
+let currentUrl = null;
+let latest = null;
+let rendering = false;
+let sawFrame = false;
+
+function renderNext() {
+  if (rendering || !latest) {
+    return;
+  }
+  rendering = true;
+  const shown = latest;
+  latest = null;
+  const nextUrl = URL.createObjectURL(new Blob([shown.jpeg], { type: "image/jpeg" }));
+  frame.onload = () => {
+    if (currentUrl) {
+      URL.revokeObjectURL(currentUrl);
+    }
+    currentUrl = nextUrl;
+    timestamp.textContent = shown.time;
+    sawFrame = true;
+    rendering = false;
+    renderNext();
+  };
+  frame.onerror = () => {
+    URL.revokeObjectURL(nextUrl);
+    rendering = false;
+    renderNext();
+  };
+  frame.src = nextUrl;
+}
+
+function bytesFromBase64(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+const source = new EventSource("/fish/stream");
+source.onmessage = (event) => {
+  const splitAt = event.data.indexOf("\n");
+  const time = splitAt < 0 ? "" : event.data.slice(0, splitAt);
+  const encoded = splitAt < 0 ? event.data : event.data.slice(splitAt + 1);
+  latest = { jpeg: bytesFromBase64(encoded), time: time };
+  renderNext();
+};
+source.onerror = () => {
+  if (!sawFrame) {
+    timestamp.textContent = "reconnecting";
+  }
+};
+</script>
+</body>
+</html>
