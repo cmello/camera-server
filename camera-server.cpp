@@ -1,3 +1,8 @@
+//
+//  Copyright (c) 2026 Cesar Mello. All rights reserved.
+//  MIT License
+//
+
 #include <opencv2/opencv.hpp>
 #include <iostream>
 #include <mutex>
