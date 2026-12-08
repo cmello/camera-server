@@ -84,10 +84,21 @@ RestartSec=3
 WantedBy=multi-user.target
 ```
 
+Change `User`, `Group`, and the paths to match the machine.
+
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now camera-server.service
-journalctl -u camera-server.service -f
 ```
 
-Change `User`, `Group`, and the paths to match the machine.
+To look at the logs:
+```bash
+journalctl -u camera-server.service -f
+journalctl -u camera-server.service --since today --no-pager
+```
+
+To give permission to an user to use the camera, add the user to group video:
+
+```bash
+sudo usermod -aG video cesar
+```
